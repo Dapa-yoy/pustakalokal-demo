@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PustakaLokal</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <!-- HALAMAN LOGIN -->
+  <div id="auth-screen" class="auth-screen">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-icon">📚</div>
+        <div>
+          <h1>PustakaLokal</h1>
+          <p>Sistem Peminjaman Buku</p>
+        </div>
+      </div>
+
+      <form id="form-login" onsubmit="submitLogin(event)">
+        <div class="form-group">
+          <label for="login-username">Username</label>
+          <input type="text" id="login-username" placeholder="Masukkan username" required />
+        </div>
+        <div class="form-group">
+          <label for="login-password">Password</label>
+          <input type="password" id="login-password" placeholder="Masukkan password" required />
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Masuk ke Aplikasi</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- APLIKASI UTAMA -->
+  <div id="app-layout" class="app-layout hidden">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">📚</div>
+        <div>
+          <h1>PustakaLokal</h1>
+        </div>
+      </div>
+
+      <nav class="nav-menu">
+        <button class="nav-btn active" data-tab="dashboard">
+          <span>📊</span> Dashboard
+        </button>
+        <button class="nav-btn" data-tab="loans">
+          <span>🔄</span> Peminjaman &amp; Kembali
+        </button>
+        <button class="nav-btn" data-tab="books">
+          <span>📖</span> Katalog Buku
+        </button>
+        <button class="nav-btn" data-tab="members">
+          <span>👥</span> Data Anggota
+        </button>
+        <button class="nav-btn" data-tab="profile">
+          <span>👤</span> Profil Saya
+        </button>
+      </nav>
+
+      <div class="sidebar-user" onclick="switchTab('profile')" title="Buka Profil Saya">
+        <div class="user-avatar" id="sidebar-avatar">U</div>
+        <div class="user-meta">
+          <strong id="sidebar-user-name">Pengguna</strong>
+          <small id="sidebar-user-role">USER</small>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <button class="btn btn-logout" onclick="logout()">Keluar (Logout)</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <h2 id="page-title">Dashboard Perpustakaan</h2>
+          <p id="page-subtitle">Ringkasan koleksi buku, pinjaman aktif, dan status pengembalian</p>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-primary" onclick="openLoanModal()">+ Catat Peminjaman</button>
+        </div>
+      </header>
+
+      <!-- TAB: DASHBOARD -->
+      <section id="tab-dashboard" class="tab-panel active">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">Total Judul Buku</span>
+            <strong class="kpi-value" id="kpi-titles">0</strong>
+            <span class="kpi-meta" id="kpi-copies">0 total eksemplar</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Stok Tersedia</span>
+            <strong class="kpi-value text-emerald" id="kpi-available">0</strong>
+            <span class="kpi-meta">Siap dipinjam</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Sedang Dipinjam</span>
+            <strong class="kpi-value text-blue" id="kpi-active">0</strong>
+            <span class="kpi-meta" id="kpi-members">0 anggota terdaftar</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Terlambat</span>
+            <strong class="kpi-value text-rose" id="kpi-overdue">0</strong>
+            <span class="kpi-meta" id="kpi-fines">Total denda: Rp 0</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Pinjaman Aktif Terbaru</h3>
+            <button class="btn btn-ghost" onclick="switchTab('loans')">Lihat Semua →</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Buku</th>
+                  <th>Peminjam</th>
+                  <th>Tgl Pinjam</th>
+                  <th>Jatuh Tempo</th>
+                  <th>Status</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="dashboard-loans-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: LOANS -->
+      <section id="tab-loans" class="tab-panel">
+        <div class="info-banner">
+          <span>ℹ️</span>
+          <span>Denda keterlambatan: <strong>Rp 1.000 / hari</strong> (dihitung otomatis untuk buku yang melewati tanggal jatuh tempo).</span>
+        </div>
+
+        <div class="toolbar">
+          <div class="search-box">
+            <input type="text" id="loan-search" placeholder="Cari judul buku, nama anggota, atau kode..." oninput="renderLoans()" />
+          </div>
+          <select id="loan-filter" onchange="renderLoans()">
+            <option value="all">Semua Status</option>
+            <option value="dipinjam">Sedang Dipinjam</option>
+            <option value="terlambat">Terlambat</option>
+            <option value="dikembalikan">Sudah Dikembalikan</option>
+          </select>
+          <button class="btn btn-primary" onclick="openLoanModal()">+ Pinjam Buku</button>
+        </div>
+
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Judul Buku</th>
+                  <th>Anggota</th>
+                  <th>Tgl Pinjam</th>
+                  <th>Jatuh Tempo</th>
+                  <th>Tgl Kembali</th>
+                  <th>Status</th>
+                  <th>Denda</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="loans-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: BOOKS -->
+      <section id="tab-books" class="tab-panel">
+        <div class="toolbar">
+          <div class="search-box">
+            <input type="text" id="book-search" placeholder="Cari judul, penulis, atau ISBN..." oninput="renderBooks()" />
+          </div>
+          <select id="book-category-filter" onchange="renderBooks()">
+            <option value="all">Semua Kategori</option>
+          </select>
+          <button class="btn btn-primary" onclick="openBookModal()">+ Tambah Buku</button>
+        </div>
+
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ISBN</th>
+                  <th>Judul Buku</th>
+                  <th>Penulis</th>
+                  <th>Kategori</th>
+                  <th>Tahun</th>
+                  <th>Stok</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="books-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: MEMBERS -->
+      <section id="tab-members" class="tab-panel">
+        <div class="toolbar">
+          <div class="search-box">
+            <input type="text" id="member-search" placeholder="Cari nama, kode anggota, atau email..." oninput="renderMembers()" />
+          </div>
+          <button class="btn btn-primary" onclick="openMemberModal()">+ Tambah Anggota</button>
+        </div>
+
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Kode</th>
+                  <th>Nama Lengkap</th>
+                  <th>Email</th>
+                  <th>No. Telepon</th>
+                  <th>Pinjaman Aktif</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="members-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: PROFILE -->
+      <section id="tab-profile" class="tab-panel">
+        <div class="profile-grid">
+          <div class="card profile-summary-card">
+            <div class="profile-header">
+              <div class="profile-avatar-lg" id="profile-avatar-lg">U</div>
+              <div>
+                <h3 id="profile-display-name">Nama Pengguna</h3>
+                <p id="profile-display-username">@username</p>
+                <div class="profile-badges">
+                  <span class="badge badge-active" id="profile-role-badge">USER</span>
+                  <span class="badge badge-empty" id="profile-code-badge">ANG-001</span>
+                </div>
+              </div>
+            </div>
+            <div class="profile-info-list">
+              <div class="profile-info-item">
+                <span>Email</span>
+                <strong id="profile-info-email">-</strong>
+              </div>
+              <div class="profile-info-item">
+                <span>No. Telepon</span>
+                <strong id="profile-info-phone">-</strong>
+              </div>
+            </div>
+            <button class="btn btn-danger btn-block" style="margin-top:16px;" onclick="logout()">Keluar dari Akun</button>
+          </div>
+
+          <div class="profile-forms">
+            <div class="card form-card">
+              <h3>Edit Informasi Profil</h3>
+              <form onsubmit="submitProfileUpdate(event)">
+                <div class="form-group">
+                  <label for="profile-fullname">Nama Lengkap</label>
+                  <input type="text" id="profile-fullname" required />
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="profile-email">Email</label>
+                    <input type="email" id="profile-email" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="profile-phone">No. Telepon / WhatsApp</label>
+                    <input type="text" id="profile-phone" />
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Simpan Perubahan Profil</button>
+              </form>
+            </div>
+
+            <div class="card form-card">
+              <h3>Ganti Password</h3>
+              <form onsubmit="submitPasswordChange(event)">
+                <div class="form-group">
+                  <label for="pwd-current">Password Lama</label>
+                  <input type="password" id="pwd-current" placeholder="Masukkan password saat ini" required />
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="pwd-new">Password Baru</label>
+                    <input type="password" id="pwd-new" placeholder="Minimal 6 karakter" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="pwd-confirm">Konfirmasi Password Baru</label>
+                    <input type="password" id="pwd-confirm" placeholder="Ulangi password baru" required />
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Perbarui Password</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: PINJAM BUKU -->
+  <div id="modal-loan" class="modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Catat Peminjaman Buku</h3>
+        <button class="close-btn" onclick="closeModal('modal-loan')">&times;</button>
+      </div>
+      <form onsubmit="submitLoan(event)">
+        <div class="form-group">
+          <label>Pilih Anggota</label>
+          <select id="loan-member-id" required></select>
+        </div>
+        <div class="form-group">
+          <label>Pilih Buku (Tersedia)</label>
+          <select id="loan-book-id" required></select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Tanggal Pinjam</label>
+            <input type="date" id="loan-borrow-date" required />
+          </div>
+          <div class="form-group">
+            <label>Jatuh Tempo</label>
+            <input type="date" id="loan-due-date" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Catatan (Opsional)</label>
+          <input type="text" id="loan-notes" placeholder="Contoh: Pinjaman reguler / tugas kuliah" />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" onclick="closeModal('modal-loan')">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Peminjaman</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: TAMBAH/EDIT BUKU -->
+  <div id="modal-book" class="modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="book-modal-title">Tambah Buku Baru</h3>
+        <button class="close-btn" onclick="closeModal('modal-book')">&times;</button>
+      </div>
+      <form onsubmit="submitBook(event)">
+        <input type="hidden" id="book-id" />
+        <div class="form-row">
+          <div class="form-group">
+            <label>ISBN</label>
+            <input type="text" id="book-isbn" placeholder="978-602-..." required />
+          </div>
+          <div class="form-group">
+            <label>Tahun Terbit</label>
+            <input type="number" id="book-year" min="1900" max="2099" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Judul Buku</label>
+          <input type="text" id="book-title" required />
+        </div>
+        <div class="form-group">
+          <label>Penulis</label>
+          <input type="text" id="book-author" required />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Kategori</label>
+            <input type="text" id="book-category" placeholder="Teknologi, Fiksi, Bisnis..." required />
+          </div>
+          <div class="form-group">
+            <label>Jumlah Stok Total</label>
+            <input type="number" id="book-stock" min="1" value="1" required />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" onclick="closeModal('modal-book')">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Buku</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: TAMBAH ANGGOTA -->
+  <div id="modal-member" class="modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Tambah Anggota Baru</h3>
+        <button class="close-btn" onclick="closeModal('modal-member')">&times;</button>
+      </div>
+      <form onsubmit="submitMember(event)">
+        <div class="form-group">
+          <label>Kode Anggota</label>
+          <input type="text" id="member-code" placeholder="ANG-004" required />
+        </div>
+        <div class="form-group">
+          <label>Nama Lengkap</label>
+          <input type="text" id="member-name" required />
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="member-email" required />
+        </div>
+        <div class="form-group">
+          <label>No. Telepon / WhatsApp</label>
+          <input type="text" id="member-phone" placeholder="0812..." required />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" onclick="closeModal('modal-member')">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Anggota</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
